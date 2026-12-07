@@ -1,0 +1,24 @@
+# Python and build output
+.venv/
+__pycache__/
+*.pyc
+build/
+dist/
+packaging/icon.ico
+
+# Personal settings and logs
+config.json
+coop.log
+app.log
+.hidhide_restore.json
+
+# Character pictures are not part of this repository (see portraits/README.txt)
+portraits/*
+!portraits/README.txt
+
+# Previews and mock-ups that show game artwork
+preview-*.png
+mock-*.png
+
+# Unrelated to this tool
+resume-qbt-after-steam.*
