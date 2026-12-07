@@ -6,16 +6,13 @@ writes the previous settings to a file, so `unhide` can restore them even after 
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
 from . import paths
 
-_CLI_CANDIDATES = (
-    r"C:\Program Files\Nefarius Software Solutions\HidHide\x64\HidHideCLI.exe",
-    r"C:\Program Files\Nefarius Software Solutions e.U\HidHide\x64\HidHideCLI.exe",
-    r"C:\Program Files\Nefarius Software Solutions\HidHide\HidHideCLI.exe",
-)
+_REGISTRY_KEY = r"SOFTWARE\Nefarius Software Solutions e.U.\HidHide"   # written by HidHide's installer
 BACKUP = paths.file(".hidhide_restore.json")
 TIMEOUT = 15.0                # seconds HidHide's tool gets to answer one question
 _VID = re.compile(r"VID(?:_|&(?:00)?0[12])([0-9A-F]{4})", re.I)
@@ -26,8 +23,32 @@ class Problem(RuntimeError):
     """HidHide could not be asked, or said no."""
 
 
+def _install_folders():
+    """Where HidHide may be: first where its installer says it put it, then the usual places."""
+    try:
+        import winreg
+        for view in (winreg.KEY_WOW64_64KEY, winreg.KEY_WOW64_32KEY):
+            try:
+                with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, _REGISTRY_KEY, 0, winreg.KEY_READ | view) as key:
+                    yield winreg.QueryValueEx(key, "Path")[0]
+            except OSError:
+                pass
+    except ImportError:
+        pass
+    for var in ("ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"):
+        base = os.environ.get(var)
+        for vendor in ("Nefarius Software Solutions", "Nefarius Software Solutions e.U", "Nefarius Software Solutions e.U."):
+            if base:
+                yield os.path.join(base, vendor, "HidHide")
+
+
 def cli_path():
-    return next((p for p in _CLI_CANDIDATES if os.path.isfile(p)), None)
+    for folder in _install_folders():
+        for sub in ("x64", "", "arm64", "x86"):
+            exe = os.path.join(str(folder), sub, "HidHideCLI.exe")
+            if os.path.isfile(exe):
+                return exe
+    return shutil.which("HidHideCLI.exe")
 
 
 def _run(*args):

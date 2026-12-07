@@ -20,8 +20,32 @@ _CHAPTER = re.compile(r"^(\d{4})([CKM])?\b")
 _LETTER = {"C": "Connor", "K": "Kara", "M": "Markus"}
 
 
+def saved_games_folder():
+    """The user's Saved Games folder. Windows lets people move it, so ask Windows where it is."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class GUID(ctypes.Structure):
+            _fields_ = [("a", wintypes.DWORD), ("b", wintypes.WORD), ("c", wintypes.WORD), ("d", ctypes.c_ubyte * 8)]
+
+        saved_games = GUID(0x4C5C32FF, 0xBB9D, 0x43B0,
+                           (ctypes.c_ubyte * 8)(0xB5, 0xB4, 0x2D, 0x72, 0xE5, 0x4E, 0xAA, 0xA4))
+        found = ctypes.c_wchar_p()
+        ask = ctypes.windll.shell32.SHGetKnownFolderPath
+        ask.argtypes = [ctypes.POINTER(GUID), wintypes.DWORD, wintypes.HANDLE, ctypes.POINTER(ctypes.c_wchar_p)]
+        ask.restype = ctypes.c_long
+        if ask(ctypes.byref(saved_games), 0, None, ctypes.byref(found)) == 0 and found.value:
+            folder = found.value
+            ctypes.windll.ole32.CoTaskMemFree(ctypes.cast(found, ctypes.c_void_p))
+            return folder
+    except Exception:
+        pass
+    return os.path.join(os.path.expanduser("~"), "Saved Games")
+
+
 def save_roots():
-    base = os.path.join(os.path.expanduser("~"), "Saved Games", "Quantic Dream",
+    base = os.path.join(glob.escape(saved_games_folder()), "Quantic Dream",
                         "Detroit Become Human", "S", "*", "R", "*")
     return [p for p in glob.glob(base) if os.path.isdir(p)]
 
