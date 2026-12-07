@@ -1,7 +1,7 @@
 # Detroit: Become Human relay co-op
 
-Two players, two controllers, one copy of the game. Each player owns characters
-(by default Player 1 plays Markus and Kara, Player 2 plays Connor). Only the player
+A vibecoded Coop "MOD" for Detroit: Become Human Each player owns characters
+(by default Player 1 plays Markus and Kara, Player 2 plays Connor). Only the players controller inputs 
 whose character is on screen gets through to the game.
 
 Works with two Xbox controllers, two PlayStation controllers, or one of each.
